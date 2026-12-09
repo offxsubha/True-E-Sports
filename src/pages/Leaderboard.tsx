@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Crown, Trophy, Wallet, ChevronRight, Zap, Star } from 'lucide-react';
-import { db } from '../lib/firebase';
+import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { collection, query, orderBy, limit, onSnapshot, getDocs, where } from 'firebase/firestore';
 import { User } from '../types';
 import SafeImage from '../components/SafeImage';
@@ -18,12 +18,15 @@ export default function Leaderboard() {
 
   // Real-time listener for all users
   useEffect(() => {
+    if (!auth.currentUser) return;
     const unsub = onSnapshot(collection(db, 'users'), (snap) => {
       const usersMap = snap.docs.reduce((acc, d) => {
         acc[d.id] = { id: d.id, ...d.data() } as User;
         return acc;
       }, {} as Record<string, User>);
       setAllUsers(usersMap);
+    }, (error) => {
+      handleFirestoreError(error, OperationType.LIST, 'users');
     });
     return () => unsub();
   }, []);

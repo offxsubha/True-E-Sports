@@ -1,5 +1,6 @@
-import { db } from '../lib/firebase';
-import { collection, query, where, getDocs, onSnapshot, doc } from 'firebase/firestore';
+import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { onAuthStateChanged } from 'firebase/auth';
+import { collection, query, where, getDocs, onSnapshot } from 'firebase/firestore';
 import { PaymentGateway } from '../types';
 
 class PaymentService {
@@ -11,17 +12,35 @@ class PaymentService {
   }
 
   private init() {
-    const q = query(collection(db, 'paymentSettings'), where('isActive', '==', true));
-    
-    this.unsubscriber = onSnapshot(q, (snapshot) => {
-      if (!snapshot.empty) {
-        const data = snapshot.docs[0].data() as PaymentGateway;
-        this.activeGateway = { ...data, id: snapshot.docs[0].id };
-        console.log(`[PaymentService] Active Gateway: ${this.activeGateway.name}`);
-      } else {
-        this.activeGateway = null;
-        console.warn('[PaymentService] No active payment gateway found');
+    onAuthStateChanged(auth, (firebaseUser) => {
+      if (this.unsubscriber) {
+        this.unsubscriber();
+        this.unsubscriber = null;
       }
+
+      if (!firebaseUser) {
+        this.activeGateway = null;
+        return;
+      }
+
+      const q = query(collection(db, 'paymentSettings'), where('isActive', '==', true));
+
+      this.unsubscriber = onSnapshot(
+        q,
+        (snapshot) => {
+          if (!snapshot.empty) {
+            const data = snapshot.docs[0].data() as PaymentGateway;
+            this.activeGateway = { ...data, id: snapshot.docs[0].id };
+            console.log(`[PaymentService] Active Gateway: ${this.activeGateway.name}`);
+          } else {
+            this.activeGateway = null;
+            console.warn('[PaymentService] No active payment gateway found');
+          }
+        },
+        (error) => {
+          handleFirestoreError(error, OperationType.LIST, 'paymentSettings');
+        }
+      );
     });
   }
 

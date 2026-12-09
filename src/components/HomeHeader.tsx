@@ -16,6 +16,7 @@ export default function HomeHeader({ user, onPageChange, onOpenNotifications }: 
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
+    if (!user?.id) return;
     const q = query(collection(db, 'notifications'), limit(15));
     const unsub = onSnapshot(q, (snapshot) => {
       if (!user?.id) {

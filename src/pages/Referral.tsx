@@ -15,11 +15,17 @@ export default function ReferralPage({ user, onPageChange }: ReferralPageProps) 
   const [appSettings, setAppSettings] = useState<any>(null);
 
   useEffect(() => {
-    const unsub = onSnapshot(doc(db, 'appSettings', 'referral_support'), (snap) => {
-      if (snap.exists()) {
-        setAppSettings(snap.data());
+    const unsub = onSnapshot(
+      doc(db, 'appSettings', 'referral_support'),
+      (snap) => {
+        if (snap.exists()) {
+          setAppSettings(snap.data());
+        }
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.GET, 'appSettings/referral_support');
       }
-    });
+    );
     return () => unsub();
   }, []);
 
